@@ -1,0 +1,162 @@
+[
+  {
+    "rule_id": "NETFLIX_POLICY_001",
+    "category": "SUBSCRIPTION",
+    "service_id": "NETFLIX",
+    "service_name": "넷플릭스",
+    "provider_name": "Netflix",
+    "aliases": [
+      "넷플릭스",
+      "Netflix",
+      "NETFLIX"
+    ],
+    "title": "멤버십 해지",
+    "policy_type": "CANCELLATION",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "해지",
+      "구독 취소",
+      "앱 삭제"
+    ],
+    "core_keywords": [
+      "해지",
+      "구독 취소"
+    ],
+    "content": "멤버십 관리 화면에서 해지를 선택하고 완료한다. 앱 삭제나 로그아웃만으로는 해지되지 않는다.",
+    "applicability": "직접 결제 회원 기준. 해지 확인 메일을 확인한다.",
+    "source_url": "https://help.netflix.com/ko/node/407",
+    "source_section": "넷플릭스 해지 방법"
+  },
+  {
+    "rule_id": "NETFLIX_POLICY_002",
+    "category": "SUBSCRIPTION",
+    "service_id": "NETFLIX",
+    "service_name": "넷플릭스",
+    "provider_name": "Netflix",
+    "aliases": [
+      "넷플릭스",
+      "Netflix",
+      "NETFLIX"
+    ],
+    "title": "해지 후 결제 및 이용",
+    "policy_type": "AUTO_RENEWAL",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "자동결제",
+      "다음 결제",
+      "잔여기간"
+    ],
+    "core_keywords": [
+      "자동결제",
+      "다음 결제"
+    ],
+    "content": "재가입하지 않으면 추가 청구되지 않으며 일반 해지는 현재 결제 주기까지 이용할 수 있다. 보류 상태는 즉시 종료된다.",
+    "applicability": "계정 상태와 결제 주기를 확인한다.",
+    "source_url": "https://help.netflix.com/ko/node/407",
+    "source_section": "멤버십 요금 청구가 중단되는 시점"
+  },
+  {
+    "rule_id": "NETFLIX_POLICY_003",
+    "category": "SUBSCRIPTION",
+    "service_id": "NETFLIX",
+    "service_name": "넷플릭스",
+    "provider_name": "Netflix",
+    "aliases": [
+      "넷플릭스",
+      "Netflix",
+      "NETFLIX"
+    ],
+    "title": "제휴 결제 해지",
+    "policy_type": "PAYMENT_CHANNEL",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "제휴",
+      "통신사",
+      "결제 파트너"
+    ],
+    "core_keywords": [
+      "제휴",
+      "통신사"
+    ],
+    "content": "해지 메뉴가 없다면 계정의 멤버십 항목에서 결제 파트너 안내를 확인한다.",
+    "applicability": "제휴 상품의 별도 조건 확인.",
+    "source_url": "https://help.netflix.com/ko/node/407",
+    "source_section": "해지 옵션이 표시되지 않는 경우"
+  },
+  {
+    "rule_id": "NETFLIX_POLICY_004",
+    "category": "SUBSCRIPTION",
+    "service_id": "NETFLIX",
+    "service_name": "넷플릭스",
+    "provider_name": "Netflix",
+    "aliases": [
+      "넷플릭스",
+      "Netflix",
+      "NETFLIX"
+    ],
+    "title": "한국 환불 기준 확인 필요",
+    "policy_type": "REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "PENDING_REVIEW",
+    "verified_at": null,
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "환불",
+      "7일",
+      "미시청"
+    ],
+    "core_keywords": [
+      "환불",
+      "7일"
+    ],
+    "content": "최신 한국 적용 환불 약관 직접 확인 전에는 전액 또는 부분 환불 기준을 확정하지 않는다.",
+    "applicability": "결제일, 시청 기록, 결제 경로 확인. 답변 근거로 사용 금지.",
+    "source_url": "https://help.netflix.com/legal/termsofuse",
+    "source_section": "한국 적용 약관 재확인 필요"
+  },
+  {
+    "rule_id": "NETFLIX_POLICY_005",
+    "category": "SUBSCRIPTION",
+    "service_id": "NETFLIX",
+    "service_name": "넷플릭스",
+    "provider_name": "Netflix",
+    "aliases": [
+      "넷플릭스",
+      "Netflix",
+      "NETFLIX"
+    ],
+    "title": "요금제 금액 확인 필요",
+    "policy_type": "BILLING",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "PENDING_REVIEW",
+    "verified_at": null,
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "가격",
+      "요금",
+      "월회비"
+    ],
+    "core_keywords": [
+      "가격",
+      "요금"
+    ],
+    "content": "한국 요금제별 최신 금액은 미검증 상태이다.",
+    "applicability": "계정 실제 결제액 우선.",
+    "source_url": "https://help.netflix.com/legal/termsofuse",
+    "source_section": "가격 별도 확인 필요"
+  }
+]

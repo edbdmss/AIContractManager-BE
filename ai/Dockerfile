@@ -10,6 +10,8 @@ COPY --chown=app:app masking ./masking
 COPY --chown=app:app rag ./rag
 COPY --chown=app:app chatbot ./chatbot
 COPY --chown=app:app data/legal ./data/legal
+COPY --chown=app:app chatbot ./chatbot
+COPY --chown=app:app data/subscription ./data/subscription
 RUN chown app:app /app
 USER app
 EXPOSE 8000

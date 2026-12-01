@@ -45,14 +45,29 @@ CATEGORY_ALIASES = {
         "insurance",
     ),
 
-    "SUBSCRIPTION": (
-        "구독",
-        "넷플릭스",
-        "유튜브",
-        "디즈니",
-        "스포티파이",
-        "ott",
-        "subscription",
+   "SUBSCRIPTION": (
+    "구독",
+    "정기결제",
+    "넷플릭스",
+    "netflix",
+    "멜론",
+    "melon",
+    "쿠팡와우",
+    "쿠팡 와우",
+    "로켓와우",
+    "와우 멤버십",
+    "chatgpt",
+    "chatgpt plus",
+    "챗gpt",
+    "챗지피티",
+    "밀리의 서재",
+    "밀리의서재",
+    "millie",
+    "유튜브",
+    "디즈니",
+    "스포티파이",
+    "ott",
+    "subscription",
     ),
 }
 
@@ -63,6 +78,7 @@ LEGAL_CATEGORIES = {
     "RENTAL",
     "HOUSING",
     "INSURANCE",
+    "SUBSCRIPTION",
 }
 
 

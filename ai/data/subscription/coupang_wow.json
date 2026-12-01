@@ -1,0 +1,205 @@
+[
+  {
+    "rule_id": "COUPANG_WOW_POLICY_001",
+    "category": "SUBSCRIPTION",
+    "service_id": "COUPANG_WOW",
+    "service_name": "쿠팡 와우",
+    "provider_name": "쿠팡",
+    "aliases": [
+      "쿠팡 와우",
+      "쿠팡와우",
+      "로켓와우",
+      "와우 멤버십",
+      "Coupang Wow"
+    ],
+    "title": "월회비 자동결제",
+    "policy_type": "AUTO_RENEWAL",
+    "region": "KR",
+    "source_type": "OFFICIAL_FAQ",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "자동결제",
+      "월회비",
+      "쿠페이"
+    ],
+    "core_keywords": [
+      "자동결제",
+      "월회비"
+    ],
+    "content": "쿠페이 등록 결제수단으로 매월 정기 청구한다.",
+    "applicability": "실제 결제일은 회원 정보 확인.",
+    "source_url": "https://news.coupang.com/archives/64216/",
+    "source_section": "주문 없이 매달 결제"
+  },
+  {
+    "rule_id": "COUPANG_WOW_POLICY_002",
+    "category": "SUBSCRIPTION",
+    "service_id": "COUPANG_WOW",
+    "service_name": "쿠팡 와우",
+    "provider_name": "쿠팡",
+    "aliases": [
+      "쿠팡 와우",
+      "쿠팡와우",
+      "로켓와우",
+      "와우 멤버십",
+      "Coupang Wow"
+    ],
+    "title": "와우 해지 방법",
+    "policy_type": "CANCELLATION",
+    "region": "KR",
+    "source_type": "OFFICIAL_FAQ",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "해지",
+      "구독 취소"
+    ],
+    "core_keywords": [
+      "해지",
+      "구독 취소"
+    ],
+    "content": "마이쿠팡의 와우 멤버십 메뉴에서 해지한다. 은행 점검 중에는 제한될 수 있다.",
+    "applicability": "쿠팡플레이 패스 가입 여부 확인.",
+    "source_url": "https://news.coupang.com/archives/64216/",
+    "source_section": "와우 멤버십을 해지하고 싶어요"
+  },
+  {
+    "rule_id": "COUPANG_WOW_POLICY_003",
+    "category": "SUBSCRIPTION",
+    "service_id": "COUPANG_WOW",
+    "service_name": "쿠팡 와우",
+    "provider_name": "쿠팡",
+    "aliases": [
+      "쿠팡 와우",
+      "쿠팡와우",
+      "로켓와우",
+      "와우 멤버십",
+      "Coupang Wow"
+    ],
+    "title": "혜택 미사용 환불",
+    "policy_type": "REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_FAQ",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "환불",
+      "혜택 미이용",
+      "월회비"
+    ],
+    "core_keywords": [
+      "환불",
+      "혜택 미이용"
+    ],
+    "content": "해당 회차 혜택을 쓰지 않았다면 해지 시 그 회비를 반환한다. 결제수단에 따라 최대 7일, 일부 해외카드는 14일이 걸린다.",
+    "applicability": "배송 외 배달 및 영상 등 혜택 사용도 확인.",
+    "source_url": "https://news.coupang.com/archives/64216/",
+    "source_section": "해지하면 언제 환불되나요"
+  },
+  {
+    "rule_id": "COUPANG_WOW_POLICY_004",
+    "category": "SUBSCRIPTION",
+    "service_id": "COUPANG_WOW",
+    "service_name": "쿠팡 와우",
+    "provider_name": "쿠팡",
+    "aliases": [
+      "쿠팡 와우",
+      "쿠팡와우",
+      "로켓와우",
+      "와우 멤버십",
+      "Coupang Wow"
+    ],
+    "title": "혜택 이용 후 해지",
+    "policy_type": "REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_FAQ",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "혜택 이용",
+      "환불 불가",
+      "잔여기간"
+    ],
+    "core_keywords": [
+      "혜택 이용",
+      "환불 불가"
+    ],
+    "content": "해당 회차 혜택 사용 시 업체 안내상 회비를 돌려주지 않고 종료 예정일까지 혜택을 유지한다.",
+    "applicability": "법적 예외는 별도 검토.",
+    "source_url": "https://news.coupang.com/archives/64216/",
+    "source_section": "해지하면 언제 환불되나요"
+  },
+  {
+    "rule_id": "COUPANG_WOW_POLICY_005",
+    "category": "SUBSCRIPTION",
+    "service_id": "COUPANG_WOW",
+    "service_name": "쿠팡 와우",
+    "provider_name": "쿠팡",
+    "aliases": [
+      "쿠팡 와우",
+      "쿠팡와우",
+      "로켓와우",
+      "와우 멤버십",
+      "Coupang Wow"
+    ],
+    "title": "무료체험 종료",
+    "policy_type": "FREE_TRIAL",
+    "region": "KR",
+    "source_type": "OFFICIAL_FAQ",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "무료체험",
+      "유료 전환",
+      "자동결제"
+    ],
+    "core_keywords": [
+      "무료체험",
+      "유료 전환"
+    ],
+    "content": "체험 종료일에 유료 결제가 예정되며 해지 신청 시 체험 종료까지 혜택이 유지된다. FAQ는 종료 7일 전 문자 안내를 명시한다.",
+    "applicability": "법정 동의 요건 충족 여부와 별개이다.",
+    "source_url": "https://news.coupang.com/archives/64216/",
+    "source_section": "무료체험 혜택"
+  },
+  {
+    "rule_id": "COUPANG_WOW_POLICY_006",
+    "category": "SUBSCRIPTION",
+    "service_id": "COUPANG_WOW",
+    "service_name": "쿠팡 와우",
+    "provider_name": "쿠팡",
+    "aliases": [
+      "쿠팡 와우",
+      "쿠팡와우",
+      "로켓와우",
+      "와우 멤버십",
+      "Coupang Wow"
+    ],
+    "title": "쿠팡플레이 패스 연계",
+    "policy_type": "PAYMENT_CHANNEL",
+    "region": "KR",
+    "source_type": "OFFICIAL_FAQ",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "쿠팡플레이",
+      "패스",
+      "해지"
+    ],
+    "core_keywords": [
+      "쿠팡플레이",
+      "패스"
+    ],
+    "content": "패스 가입자는 와우 해지 전에 패스를 해지해야 하며 함께 신청할 수도 있다.",
+    "applicability": "와우 단독 회원과 구별.",
+    "source_url": "https://news.coupang.com/archives/64216/",
+    "source_section": "와우 멤버십을 해지하고 싶어요"
+  }
+]
