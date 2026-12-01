@@ -1,0 +1,173 @@
+[
+  {
+    "rule_id": "CHATGPT_PLUS_POLICY_001",
+    "category": "SUBSCRIPTION",
+    "service_id": "CHATGPT_PLUS",
+    "service_name": "ChatGPT Plus",
+    "provider_name": "OpenAI",
+    "aliases": [
+      "ChatGPT Plus",
+      "챗GPT",
+      "챗지피티",
+      "ChatGPT",
+      "OpenAI"
+    ],
+    "title": "한국 거주자 전액 환불",
+    "policy_type": "REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "환불",
+      "7일",
+      "미사용"
+    ],
+    "core_keywords": [
+      "환불",
+      "7일"
+    ],
+    "content": "한국 거주자는 구매일부터 7일 이내 미사용 상태로 환불 요청 시 전액 환불 대상이다.",
+    "applicability": "거주지, 구매일, 사용 여부 및 결제 플랫폼 확인.",
+    "source_url": "https://help.openai.com/en/articles/7232895",
+    "source_section": "Note for Korea residents"
+  },
+  {
+    "rule_id": "CHATGPT_PLUS_POLICY_002",
+    "category": "SUBSCRIPTION",
+    "service_id": "CHATGPT_PLUS",
+    "service_name": "ChatGPT Plus",
+    "provider_name": "OpenAI",
+    "aliases": [
+      "ChatGPT Plus",
+      "챗GPT",
+      "챗지피티",
+      "ChatGPT",
+      "OpenAI"
+    ],
+    "title": "한국 거주자 비례 환불",
+    "policy_type": "PARTIAL_REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "부분 환불",
+      "잔여기간",
+      "중도해지"
+    ],
+    "core_keywords": [
+      "부분 환불",
+      "잔여기간"
+    ],
+    "content": "한국 거주자는 전액 환불 조건 외에는 요청일부터 유료기간 종료일까지 비례 환불된다. 환불 요청 시 구독은 즉시 종료된다.",
+    "applicability": "결제 플랫폼별 처리 확인. 해외 일반 정책과 혼동 금지.",
+    "source_url": "https://help.openai.com/en/articles/7232895",
+    "source_section": "Note for Korea residents"
+  },
+  {
+    "rule_id": "CHATGPT_PLUS_POLICY_003",
+    "category": "SUBSCRIPTION",
+    "service_id": "CHATGPT_PLUS",
+    "service_name": "ChatGPT Plus",
+    "provider_name": "OpenAI",
+    "aliases": [
+      "ChatGPT Plus",
+      "챗GPT",
+      "챗지피티",
+      "ChatGPT",
+      "OpenAI"
+    ],
+    "title": "환불 신청 경로",
+    "policy_type": "PAYMENT_CHANNEL",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "환불 신청",
+      "애플",
+      "구글",
+      "웹 결제"
+    ],
+    "core_keywords": [
+      "환불 신청",
+      "애플"
+    ],
+    "content": "웹 및 Google Play 구매는 결제 계정으로 OpenAI 고객센터 채팅을 이용한다. Apple 구매는 Apple에 직접 신청한다.",
+    "applicability": "동일 결제 계정 사용.",
+    "source_url": "https://help.openai.com/en/articles/7232895",
+    "source_section": "구매 경로별 환불 안내"
+  },
+  {
+    "rule_id": "CHATGPT_PLUS_POLICY_004",
+    "category": "SUBSCRIPTION",
+    "service_id": "CHATGPT_PLUS",
+    "service_name": "ChatGPT Plus",
+    "provider_name": "OpenAI",
+    "aliases": [
+      "ChatGPT Plus",
+      "챗GPT",
+      "챗지피티",
+      "ChatGPT",
+      "OpenAI"
+    ],
+    "title": "구매 플랫폼별 해지",
+    "policy_type": "CANCELLATION",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "해지",
+      "구독 취소",
+      "앱 삭제"
+    ],
+    "core_keywords": [
+      "해지",
+      "구독 취소"
+    ],
+    "content": "웹 구매는 ChatGPT 설정의 Billing에서 취소하고 앱스토어 구매는 해당 스토어 구독 메뉴에서 취소한다. 앱 삭제만으로 해지되지 않는다.",
+    "applicability": "개인 Plus 구독 기준.",
+    "source_url": "https://help.openai.com/en/articles/7232927",
+    "source_section": "Cancel a personal ChatGPT subscription"
+  },
+  {
+    "rule_id": "CHATGPT_PLUS_POLICY_005",
+    "category": "SUBSCRIPTION",
+    "service_id": "CHATGPT_PLUS",
+    "service_name": "ChatGPT Plus",
+    "provider_name": "OpenAI",
+    "aliases": [
+      "ChatGPT Plus",
+      "챗GPT",
+      "챗지피티",
+      "ChatGPT",
+      "OpenAI"
+    ],
+    "title": "해지와 환불 구분",
+    "policy_type": "AUTO_RENEWAL",
+    "region": "KR",
+    "source_type": "OFFICIAL_HELP_CENTER",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "자동갱신",
+      "다음 결제",
+      "환불"
+    ],
+    "core_keywords": [
+      "자동갱신",
+      "다음 결제"
+    ],
+    "content": "일반 구독 취소는 향후 갱신을 중단하며 과거 결제를 자동 환불하지 않는다.",
+    "applicability": "환불은 별도로 신청한다.",
+    "source_url": "https://help.openai.com/en/articles/7232927",
+    "source_section": "Overview"
+  }
+]

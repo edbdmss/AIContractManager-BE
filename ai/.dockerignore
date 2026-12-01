@@ -7,6 +7,10 @@
 !masking/**
 !rag/
 !rag/**
+!chatbot/
+!chatbot/**
 !data/
 !data/legal/
 !data/legal/**
+!data/subscription/
+!data/subscription/**

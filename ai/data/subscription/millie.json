@@ -1,0 +1,201 @@
+[
+  {
+    "rule_id": "MILLIE_POLICY_001",
+    "category": "SUBSCRIPTION",
+    "service_id": "MILLIE",
+    "service_name": "밀리의 서재",
+    "provider_name": "kt 밀리의서재",
+    "aliases": [
+      "밀리의 서재",
+      "밀리의서재",
+      "밀리",
+      "Millie"
+    ],
+    "title": "월간 및 연간 갱신",
+    "policy_type": "AUTO_RENEWAL",
+    "region": "KR",
+    "source_type": "OFFICIAL_TERMS",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "자동결제",
+      "정기구독",
+      "연간"
+    ],
+    "core_keywords": [
+      "자동결제",
+      "정기구독"
+    ],
+    "content": "정기구독은 등록된 수단으로 월 또는 년 단위 결제와 갱신이 이루어진다.",
+    "applicability": "실제 상품 주기 확인.",
+    "source_url": "https://corp.millie.co.kr/policy/terms/",
+    "source_section": "제2조 제12호"
+  },
+  {
+    "rule_id": "MILLIE_POLICY_002",
+    "category": "SUBSCRIPTION",
+    "service_id": "MILLIE",
+    "service_name": "밀리의 서재",
+    "provider_name": "kt 밀리의서재",
+    "aliases": [
+      "밀리의 서재",
+      "밀리의서재",
+      "밀리",
+      "Millie"
+    ],
+    "title": "해지예약",
+    "policy_type": "CANCELLATION",
+    "region": "KR",
+    "source_type": "OFFICIAL_TERMS",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "해지예약",
+      "자동결제",
+      "잔여기간"
+    ],
+    "core_keywords": [
+      "해지예약",
+      "자동결제"
+    ],
+    "content": "예약 해지는 다음 결제를 막고 이미 지급한 기간의 이용을 유지한다. 관리 메뉴나 고객센터에서 신청한다.",
+    "applicability": "즉시해지와 구별.",
+    "source_url": "https://corp.millie.co.kr/policy/terms/",
+    "source_section": "제25조 제1항 및 제4항"
+  },
+  {
+    "rule_id": "MILLIE_POLICY_003",
+    "category": "SUBSCRIPTION",
+    "service_id": "MILLIE",
+    "service_name": "밀리의 서재",
+    "provider_name": "kt 밀리의서재",
+    "aliases": [
+      "밀리의 서재",
+      "밀리의서재",
+      "밀리",
+      "Millie"
+    ],
+    "title": "즉시해지 환불",
+    "policy_type": "PARTIAL_REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_TERMS",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "즉시해지",
+      "위약금",
+      "부분 환불"
+    ],
+    "core_keywords": [
+      "즉시해지",
+      "위약금"
+    ],
+    "content": "즉시해지는 이용대금을 공제하고 잔액의 10%를 추가 차감한다. 회사 귀책이면 위약금은 없다. 할인 상품은 할인 전 요금으로 일할 산정할 수 있다.",
+    "applicability": "공제 합계는 결제액을 초과하지 않는다. 실제 상품과 이용기간 확인.",
+    "source_url": "https://corp.millie.co.kr/policy/terms/",
+    "source_section": "제25조 제1항 제2호"
+  },
+  {
+    "rule_id": "MILLIE_POLICY_004",
+    "category": "SUBSCRIPTION",
+    "service_id": "MILLIE",
+    "service_name": "밀리의 서재",
+    "provider_name": "kt 밀리의서재",
+    "aliases": [
+      "밀리의 서재",
+      "밀리의서재",
+      "밀리",
+      "Millie"
+    ],
+    "title": "미이용 구독취소",
+    "policy_type": "REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_TERMS",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "구독취소",
+      "미사용",
+      "7일",
+      "환불"
+    ],
+    "core_keywords": [
+      "구독취소",
+      "미사용"
+    ],
+    "content": "콘텐츠 다운로드 시작이나 스트리밍 열람이 없다면 구독취소 가능하다. 약관은 결제 후 7일 전 100%, 7일 경과 후 90% 반환을 정한다.",
+    "applicability": "정확히 7일째의 경계는 고객센터 확인. 이용 이력 확인.",
+    "source_url": "https://corp.millie.co.kr/policy/terms/",
+    "source_section": "제25조 제2항"
+  },
+  {
+    "rule_id": "MILLIE_POLICY_005",
+    "category": "SUBSCRIPTION",
+    "service_id": "MILLIE",
+    "service_name": "밀리의 서재",
+    "provider_name": "kt 밀리의서재",
+    "aliases": [
+      "밀리의 서재",
+      "밀리의서재",
+      "밀리",
+      "Millie"
+    ],
+    "title": "외부 판매처 구독권",
+    "policy_type": "PAYMENT_CHANNEL",
+    "region": "KR",
+    "source_type": "OFFICIAL_TERMS",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "쿠폰",
+      "외부 결제",
+      "제휴"
+    ],
+    "core_keywords": [
+      "쿠폰",
+      "외부 결제"
+    ],
+    "content": "중개 판매처에서 산 교환권은 이용 개시 전 판매처 기준, 개시 후 밀리 약관을 적용한다. 제휴 서비스는 제휴사 정책을 따른다.",
+    "applicability": "일반 앱스토어 결제와 동일하다고 단정하지 않는다.",
+    "source_url": "https://corp.millie.co.kr/policy/terms/",
+    "source_section": "제24조 제6항 및 제25조 제12항"
+  },
+  {
+    "rule_id": "MILLIE_POLICY_006",
+    "category": "SUBSCRIPTION",
+    "service_id": "MILLIE",
+    "service_name": "밀리의 서재",
+    "provider_name": "kt 밀리의서재",
+    "aliases": [
+      "밀리의 서재",
+      "밀리의서재",
+      "밀리",
+      "Millie"
+    ],
+    "title": "무상 이용권",
+    "policy_type": "REFUND",
+    "region": "KR",
+    "source_type": "OFFICIAL_TERMS",
+    "verification_status": "VERIFIED",
+    "verified_at": "2026-11-29",
+    "reviewed_at": "2026-11-29",
+    "keywords": [
+      "무료 이용권",
+      "환불 불가",
+      "선물"
+    ],
+    "core_keywords": [
+      "무료 이용권",
+      "환불 불가"
+    ],
+    "content": "직접 비용을 부담하지 않은 무상 상품은 업체 약관상 결제대금 반환 의무가 없다.",
+    "applicability": "실제 결제자 및 관련 법적 권리 확인.",
+    "source_url": "https://corp.millie.co.kr/policy/terms/",
+    "source_section": "제25조 제6항"
+  }
+]

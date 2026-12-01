@@ -1,3 +1,4 @@
+
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 from uuid import UUID
@@ -19,10 +20,12 @@ class ChatMessage(BaseModel):
     def normalize_role(cls, value):
         if isinstance(value, str):
             return value.strip().lower()
+
         return value
 
 
 class ChatRequest(BaseModel):
+
     message: str = Field(
         min_length=1,
         max_length=4000,
@@ -48,16 +51,20 @@ class ChatRequest(BaseModel):
     @field_validator("message")
     @classmethod
     def validate_message(cls, value):
+
         value = value.strip()
 
         if not value:
-            raise ValueError("질문을 입력해 주세요.")
+            raise ValueError(
+                "질문을 입력해 주세요."
+            )
 
         return value
 
     @field_validator("contractId")
     @classmethod
     def validate_contract_id(cls, value):
+
         if value is None:
             return None
 
@@ -66,9 +73,11 @@ class ChatRequest(BaseModel):
     @field_validator("contracts")
     @classmethod
     def normalize_contracts(cls, contracts):
+
         normalized = []
 
         for contract in contracts:
+
             item = dict(contract)
 
             contract_id = (
@@ -81,21 +90,30 @@ class ChatRequest(BaseModel):
                     "계약 ID가 누락되었습니다."
                 )
 
-            contract_id = str(UUID(str(contract_id)))
+            contract_id = str(
+                UUID(str(contract_id))
+            )
 
             item["id"] = contract_id
             item["contractId"] = contract_id
 
-            for field in ("category", "status", "currency"):
+            for field in (
+                "category",
+                "status",
+                "currency",
+            ):
                 value = item.get(field)
 
                 if isinstance(value, str):
-                    item[field] = value.strip().upper()
+                    item[field] = (
+                        value.strip().upper()
+                    )
 
             for field in (
                 "monthlyAmount",
                 "penaltyAmount",
             ):
+
                 value = item.get(field)
 
                 if value is None:
@@ -104,13 +122,17 @@ class ChatRequest(BaseModel):
                 try:
                     amount = Decimal(str(value))
 
-                    if not amount.is_finite() or amount < 0:
+                    if (
+                        not amount.is_finite()
+                        or amount < 0
+                    ):
                         raise ValueError(
                             f"{field}: 올바르지 않은 금액"
                         )
 
                     if amount == amount.to_integral_value():
                         item[field] = int(amount)
+
                     else:
                         if field == "monthlyAmount":
                             raise ValueError(
@@ -119,7 +141,10 @@ class ChatRequest(BaseModel):
 
                         item[field] = float(amount)
 
-                except (InvalidOperation, OverflowError):
+                except (
+                    InvalidOperation,
+                    OverflowError,
+                ):
                     raise ValueError(
                         f"{field}: 잘못된 금액 형식"
                     )
@@ -130,6 +155,7 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
+
     answer: str
 
     answerType: Literal[
@@ -146,6 +172,10 @@ class ChatResponse(BaseModel):
         default_factory=list
     )
 
+    subscriptionSources: list[dict[str, Any]] = Field(
+        default_factory=list
+    )
+
     needsMoreInfo: bool = False
 
     timings: dict[str, float] = Field(
@@ -154,6 +184,7 @@ class ChatResponse(BaseModel):
 
 
 class GeminiChatResult(BaseModel):
+
     answer: str = Field(
         description="사용자에게 전달할 한국어 답변"
     )
@@ -173,5 +204,10 @@ class GeminiChatResult(BaseModel):
 
     usedRuleIds: list[str] = Field(
         default_factory=list,
-        description="실제 답변에 사용한 법률 ruleId 목록",
+        description="실제 답변에 사용한 법률 rule_id 목록",
+    )
+
+    usedPolicyIds: list[str] = Field(
+        default_factory=list,
+        description="실제 답변에 사용한 구독 정책 rule_id 목록",
     )
