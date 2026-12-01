@@ -1,0 +1,126 @@
+name: Backend and AI CD
+on:
+  # main 에서 CI(이미지 빌드/푸시)가 성공하면 자동 배포
+  workflow_run:
+    workflows: ["Backend and AI CI delivery"]
+    types: [completed]
+    branches: [main]
+  # 수동 배포 / 롤백: 배포할 커밋 SHA 를 입력 (비우면 선택한 브랜치의 HEAD)
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "배포할 이미지 태그(커밋 SHA). 롤백 시 이전 SHA 입력"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # - 수동 실행은 main 브랜치에서만 허용
+    # - 자동 실행은 이 저장소(포크 아님)의 main CI 가 push/dispatch 로 성공했을 때만
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event != 'pull_request' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: http://yuuni.cloud
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR || 'aicontract' }}
+    steps:
+      - name: Validate inputs and secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_FINGERPRINT: ${{ secrets.SSH_FINGERPRINT }}
+        run: |
+          # 이미지 태그는 40자리 커밋 SHA 만 허용 (셸/sed 주입 방지)
+          if ! [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::image_tag 는 40자리 커밋 SHA 여야 합니다: $IMAGE_TAG"; exit 1
+          fi
+          for name in SSH_HOST SSH_USER SSH_KEY SSH_FINGERPRINT; do
+            [ -n "${!name}" ] || { echo "::error::Secret $name 이 설정되지 않았습니다."; exit 1; }
+          done
+
+      # main 에 존재하는 커밋만 배포 (다른 브랜치 커밋 배포 방지)
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Ensure commit is on main
+        run: |
+          git merge-base --is-ancestor "$IMAGE_TAG" origin/main \
+            || { echo "::error::$IMAGE_TAG 는 main 브랜치의 커밋이 아닙니다."; exit 1; }
+          git checkout --detach "$IMAGE_TAG"
+
+      # 서드파티 액션은 태그 대신 커밋 SHA 로 고정 (태그 변조 시 SSH 키 유출 방지)
+      - name: Copy compose file to server
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          fingerprint: ${{ secrets.SSH_FINGERPRINT }}
+          source: deploy/docker-compose.prod.yml
+          target: ${{ env.DEPLOY_DIR }}
+          strip_components: 1
+
+      - name: Deploy on server
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          fingerprint: ${{ secrets.SSH_FINGERPRINT }}
+          command_timeout: 15m
+          envs: IMAGE_TAG,DEPLOY_DIR,GHCR_USER,GHCR_TOKEN
+          script: |
+            set -euo pipefail
+            cd ~ && cd "$DEPLOY_DIR"
+            test -f .env || { echo "::error::.env 가 없습니다. deploy/.env.prod.example 을 참고해 서버에 만들어 주세요."; exit 1; }
+
+            COMPOSE="docker compose -f docker-compose.prod.yml"
+            set_tag() {
+              if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env; else echo "IMAGE_TAG=$1" >> .env; fi
+            }
+            PREV_TAG="$(grep '^IMAGE_TAG=' .env | cut -d= -f2- || true)"
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+
+            set_tag "$IMAGE_TAG"
+            $COMPOSE pull backend ai
+
+            if ! $COMPOSE up -d --remove-orphans --wait --wait-timeout 300; then
+              echo "::error::배포 실패 ($IMAGE_TAG). 로그:"
+              $COMPOSE ps
+              $COMPOSE logs --tail 100 backend ai || true
+              if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$IMAGE_TAG" ]; then
+                echo "이전 버전($PREV_TAG)으로 롤백합니다."
+                set_tag "$PREV_TAG"
+                $COMPOSE up -d --remove-orphans --wait --wait-timeout 300 || true
+              fi
+              exit 1
+            fi
+
+            $COMPOSE ps
+            docker image prune -f
+            echo "배포 완료: $IMAGE_TAG"
