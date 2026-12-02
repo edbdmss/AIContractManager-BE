@@ -95,13 +95,14 @@ services:
       retries: 12
       start_period: 60s
 
-  # HTTPS 진입점: 80/443 을 받아 backend 로 전달
+  # HTTPS 진입점: api.yuuni.cloud → backend, yuuni.cloud → 웹 프론트 정적 파일
   nginx:
     image: nginx:1.27.3-alpine
     restart: unless-stopped
     mem_limit: 64m
     environment:
       SERVER_DOMAIN: ${SERVER_DOMAIN:-api.yuuni.cloud}
+      WEB_DOMAIN: ${WEB_DOMAIN:-yuuni.cloud}
       TZ: Asia/Seoul
     command: ["sh", "/etc/nginx/aicontract/run-nginx.sh"]
     ports:
@@ -111,6 +112,8 @@ services:
       - ./nginx:/etc/nginx/aicontract:ro
       - letsencrypt:/etc/letsencrypt:ro
       - certbot-www:/var/www/certbot:ro
+      # 웹 프론트 빌드 (앱 저장소 CD 가 업로드)
+      - ./webroot:/usr/share/nginx/webroot:ro
     depends_on:
       backend:
         condition: service_healthy
@@ -122,6 +125,7 @@ services:
     mem_limit: 128m
     environment:
       SERVER_DOMAIN: ${SERVER_DOMAIN:-api.yuuni.cloud}
+      WEB_DOMAIN: ${WEB_DOMAIN:-yuuni.cloud}
       CERTBOT_EMAIL: ${CERTBOT_EMAIL:-}
       CERTBOT_STAGING: ${CERTBOT_STAGING:-0}
     entrypoint: ["sh", "/scripts/run-certbot.sh"]

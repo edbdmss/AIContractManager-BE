@@ -3,11 +3,13 @@
 set -eu
 DIR=/etc/nginx/aicontract
 CERT="/etc/letsencrypt/live/${SERVER_DOMAIN}/fullchain.pem"
+VARS='${SERVER_DOMAIN} ${WEB_DOMAIN}'
 
 if [ -f "$CERT" ]; then
   TEMPLATE="$DIR/https.conf.template"
+  envsubst "$VARS" < "$DIR/ssl.inc.template" > /etc/nginx/aicontract-ssl.inc
 else
   TEMPLATE="$DIR/http.conf.template"
 fi
 
-envsubst '${SERVER_DOMAIN}' < "$TEMPLATE" > /etc/nginx/conf.d/default.conf
+envsubst "$VARS" < "$TEMPLATE" > /etc/nginx/conf.d/default.conf
