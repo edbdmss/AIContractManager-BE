@@ -106,18 +106,24 @@ jobs:
               if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env; else echo "IMAGE_TAG=$1" >> .env; fi
             }
             PREV_TAG="$(grep '^IMAGE_TAG=' .env | cut -d= -f2- || true)"
+            # ssh-action 이 IMAGE_TAG 를 셸 환경변수로 넘기는데, compose 는 셸 값을 .env 보다 우선함
+            # → 그대로 두면 롤백 때 .env 를 바꿔도 새 태그로 다시 뜸. 셸 값을 지우고 항상 .env 기준으로 실행
+            NEW_TAG="$IMAGE_TAG"
+            unset IMAGE_TAG
 
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
-            set_tag "$IMAGE_TAG"
-            $COMPOSE pull backend ai
+            # 이미지를 먼저 받고, 성공했을 때만 .env 태그 변경
+            # (pull 이 실패하면 .env 가 받지 못한 버전을 가리켜 재부팅·재시작 때 서비스가 안 뜨는 문제 방지)
+            IMAGE_TAG="$NEW_TAG" $COMPOSE pull backend ai
+            set_tag "$NEW_TAG"
 
             if ! $COMPOSE up -d --remove-orphans --wait --wait-timeout 300; then
-              echo "::error::배포 실패 ($IMAGE_TAG). 로그:"
+              echo "::error::배포 실패 ($NEW_TAG). 로그:"
               $COMPOSE ps
               $COMPOSE logs --tail 100 backend ai nginx || true
-              if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$IMAGE_TAG" ]; then
+              if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$NEW_TAG" ]; then
                 echo "이전 버전($PREV_TAG)으로 롤백합니다."
                 set_tag "$PREV_TAG"
                 $COMPOSE up -d --remove-orphans --wait --wait-timeout 300 || true
@@ -131,7 +137,7 @@ jobs:
 
             $COMPOSE ps
             docker image prune -f
-            echo "배포 완료: $IMAGE_TAG"
+            echo "배포 완료: $NEW_TAG"
 
       # 배포 결과를 Slack 으로 알림 (SLACK_WEBHOOK_URL 이 없으면 생략)
       - name: Notify Slack
