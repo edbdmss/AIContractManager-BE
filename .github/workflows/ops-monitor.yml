@@ -1,0 +1,114 @@
+name: Ops Monitor
+on:
+  # 10분마다 운영 서버 점검 (GitHub 스케줄은 몇 분 늦게 실행될 수 있음)
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      force_report:
+        description: "문제가 없어도 현재 상태를 Slack 으로 보내기"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ops-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # 포크 저장소에서는 실행하지 않음
+    if: github.repository_owner == 'edbdmss'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # 운영 시크릿만 쓰고 배포 기록은 남기지 않음
+    environment:
+      name: production
+      deployment: false
+    env:
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR || 'aicontract' }}
+    steps:
+      # 배포 중에는 잠깐 응답이 끊기므로 점검을 건너뜀
+      - name: Skip while deploying
+        id: deploying
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "Backend and AI CD" --limit 3 \
+            --json status,updatedAt \
+            --jq '[.[] | select(.status != "completed" or ((now - (.updatedAt | fromdateiso8601)) < 180))] | length')
+          echo "busy=$busy" >> "$GITHUB_OUTPUT"
+          [ "$busy" = "0" ] || echo "배포 중이거나 방금 끝나서 이번 점검은 건너뜁니다."
+
+      - uses: actions/checkout@v4
+        if: steps.deploying.outputs.busy == '0'
+        with:
+          sparse-checkout: .github/scripts
+
+      # 이전 점검 상태 (같은 장애로 알림이 반복되지 않도록)
+      - name: Restore previous state
+        if: steps.deploying.outputs.busy == '0'
+        uses: actions/cache/restore@v4
+        with:
+          path: ops-state
+          key: ops-state-${{ github.run_id }}
+          restore-keys: ops-state-
+
+      # 공개 저장소라 Actions 로그가 공개됨 → 서버 출력은 화면에 찍지 않고 파일로만 받음
+      - name: Collect server status
+        id: collect
+        if: steps.deploying.outputs.busy == '0'
+        continue-on-error: true
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_PORT: ${{ secrets.SSH_PORT || 22 }}
+          SSH_FINGERPRINT: ${{ secrets.SSH_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          # 키는 이 단계에서만 쓰고 바로 삭제
+          trap 'rm -f ~/.ssh/id_ops' EXIT
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ops && chmod 600 ~/.ssh/id_ops
+          # 호스트 키 지문이 등록된 값과 같을 때만 접속 (중간자 공격 방지)
+          ssh-keyscan -T 15 -p "$SSH_PORT" "$SSH_HOST" 2>/dev/null > /tmp/scanned
+          match=""
+          while read -r line; do
+            fp=$(echo "$line" | ssh-keygen -lf - 2>/dev/null | awk '{print $2}')
+            [ "$fp" = "$SSH_FINGERPRINT" ] && match="$line"
+          done < /tmp/scanned
+          [ -n "$match" ] || { echo "::warning::서버 접속 실패 또는 호스트 키 불일치"; exit 1; }
+          echo "$match" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_ops -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" \
+            "DEPLOY_DIR='$DEPLOY_DIR' bash ~/'$DEPLOY_DIR'/ops/collect.sh" > collect.txt
+          echo "서버 상태 수집 완료 ($(wc -l < collect.txt)줄)"
+
+      - name: Analyze and notify
+        if: steps.deploying.outputs.busy == '0'
+        env:
+          COLLECT_FILE: collect.txt
+          SSH_OK: ${{ steps.collect.outcome == 'success' }}
+          STATE_IN: ops-state/state.json
+          STATE_OUT: ops-state/state.json
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FORCE_REPORT: ${{ inputs.force_report || false }}
+        run: python3 .github/scripts/ops_report.py
+
+      - name: Save state
+        if: always() && steps.deploying.outputs.busy == '0'
+        uses: actions/cache/save@v4
+        with:
+          path: ops-state
+          key: ops-state-${{ github.run_id }}
+
+      - name: Clean up
+        if: always()
+        run: rm -f ~/.ssh/id_ops collect.txt
