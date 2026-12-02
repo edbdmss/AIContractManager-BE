@@ -98,6 +98,8 @@ jobs:
             test -f .env || { echo "::error::.env 가 없습니다. deploy/.env.prod.example 을 참고해 서버에 만들어 주세요."; exit 1; }
 
             COMPOSE="docker compose -f docker-compose.prod.yml"
+            # 웹 프론트 배포 폴더 (없으면 Docker 가 root 소유로 만들어 앱 CD 업로드가 막히므로 미리 생성)
+            mkdir -p webroot/releases
             set_tag() {
               if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env; else echo "IMAGE_TAG=$1" >> .env; fi
             }

@@ -1,4 +1,6 @@
 # 인증서 발급 전 임시 설정: HTTP 로 서비스하면서 Let's Encrypt 도메인 검증 응답
+
+# API: api.yuuni.cloud → backend
 server {
     listen 80;
     server_name ${SERVER_DOMAIN};
@@ -13,4 +15,16 @@ server {
     location / {
         include /etc/nginx/aicontract/proxy.inc;
     }
+}
+
+# 웹 프론트: yuuni.cloud → 정적 파일
+server {
+    listen 80;
+    server_name ${WEB_DOMAIN};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    include /etc/nginx/aicontract/web.inc;
 }

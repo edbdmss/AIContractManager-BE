@@ -1,7 +1,9 @@
-# 인증서 발급 후 설정: HTTP → HTTPS 리다이렉트, 443 에서 TLS 종료 후 backend 로 전달
+# 인증서 발급 후 설정: HTTP → HTTPS 리다이렉트, 443 에서 TLS 종료
+# 인증서 하나(이름: ${SERVER_DOMAIN})에 API 도메인과 웹 도메인을 함께 담아 사용
+
 server {
     listen 80;
-    server_name ${SERVER_DOMAIN};
+    server_name ${SERVER_DOMAIN} ${WEB_DOMAIN};
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -12,17 +14,13 @@ server {
     }
 }
 
+# API: api.yuuni.cloud → backend
 server {
     listen 443 ssl;
     http2 on;
     server_name ${SERVER_DOMAIN};
 
-    ssl_certificate     /etc/letsencrypt/live/${SERVER_DOMAIN}/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/${SERVER_DOMAIN}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_prefer_server_ciphers off;
-    ssl_session_cache shared:SSL:10m;
-    ssl_session_timeout 1d;
+    include /etc/nginx/aicontract-ssl.inc;
 
     # HSTS, X-Content-Type-Options 등 보안 헤더는 Spring Security가 붙이므로 여기서는 추가하지 않음 (중복 방지)
 
@@ -32,4 +30,20 @@ server {
     location / {
         include /etc/nginx/aicontract/proxy.inc;
     }
+}
+
+# 웹 프론트: yuuni.cloud → 정적 파일
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${WEB_DOMAIN};
+
+    include /etc/nginx/aicontract-ssl.inc;
+
+    # 정적 파일은 Spring 을 거치지 않으므로 nginx 가 보안 헤더를 붙임
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    include /etc/nginx/aicontract/web.inc;
 }
