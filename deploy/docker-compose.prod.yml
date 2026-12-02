@@ -58,12 +58,15 @@ services:
       KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
       NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-}
       NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://yuuni.cloud}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://yuuni.cloud}
       FCM_ENABLED: "false"
+      # nginx 가 넘겨준 X-Forwarded-* 헤더로 원래 요청(https, 도메인)을 인식
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
       TZ: Asia/Seoul
       JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
+    # 외부 공개는 nginx(80/443)만. 8080 은 서버 내부에서 점검할 때만 사용
     ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
     volumes:
       - documents:/app/documents
     depends_on:
@@ -78,6 +81,43 @@ services:
       retries: 12
       start_period: 60s
 
+  # HTTPS 진입점: 80/443 을 받아 backend 로 전달
+  nginx:
+    image: nginx:1.27.3-alpine
+    restart: unless-stopped
+    environment:
+      SERVER_DOMAIN: ${SERVER_DOMAIN:-api.yuuni.cloud}
+      TZ: Asia/Seoul
+    command: ["sh", "/etc/nginx/aicontract/run-nginx.sh"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx:/etc/nginx/aicontract:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-www:/var/www/certbot:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Let's Encrypt 인증서 최초 발급 + 자동 갱신
+  certbot:
+    image: certbot/certbot:v3.0.1
+    restart: unless-stopped
+    environment:
+      SERVER_DOMAIN: ${SERVER_DOMAIN:-api.yuuni.cloud}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL:-}
+      CERTBOT_STAGING: ${CERTBOT_STAGING:-0}
+    entrypoint: ["sh", "/scripts/run-certbot.sh"]
+    volumes:
+      - ./nginx/run-certbot.sh:/scripts/run-certbot.sh:ro
+      - letsencrypt:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+    depends_on:
+      - nginx
+
 volumes:
   mysql-data:
   documents:
+  letsencrypt:
+  certbot-www:
