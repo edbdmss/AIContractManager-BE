@@ -136,6 +136,29 @@ services:
     depends_on:
       - nginx
 
+  # 매일 DB + 업로드 문서 백업 (BACKUP_PATH 에 BACKUP_KEEP_DAYS 일 보관)
+  # 수동 백업: docker compose -f docker-compose.prod.yml exec db-backup /scripts/backup.sh once
+  # 복구 테스트: docker compose -f docker-compose.prod.yml exec db-backup /scripts/restore.sh test
+  db-backup:
+    image: mysql:8.0
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: AIContractManager
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      TZ: Asia/Seoul
+    entrypoint: ["bash", "/scripts/backup.sh"]
+    volumes:
+      - ./backup:/scripts:ro
+      # 기본은 서버 디스크(./backups). 별도 Block Storage 를 마운트했으면 .env 의 BACKUP_PATH 로 지정
+      - ${BACKUP_PATH:-./backups}:/backups
+      - documents:/data/documents
+    depends_on:
+      mysql:
+        condition: service_healthy
+
 volumes:
   mysql-data:
   ai-analysis-outputs:
