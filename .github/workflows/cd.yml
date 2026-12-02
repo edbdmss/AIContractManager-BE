@@ -146,9 +146,9 @@ jobs:
           [ -n "$SLACK_WEBHOOK_URL" ] || { echo "SLACK_WEBHOOK_URL 이 없어 알림을 생략합니다."; exit 0; }
           title=$(git log -1 --format=%s "$IMAGE_TAG" 2>/dev/null || true)
           case "$RESULT" in
-            success) head="✅ *[백엔드] 배포 성공*" ;;
-            cancelled) head="⚪ *[백엔드] 배포 취소*" ;;
-            *) head="❌ *[백엔드] 배포 실패* (서버 반영 중 실패했다면 이전 버전으로 자동 롤백돼요)" ;;
+            success) head="*[백엔드] 배포 성공*" ;;
+            cancelled) head="*[백엔드] 배포 취소*" ;;
+            *) head="*[백엔드] 배포 실패* (서버 반영 중 실패했다면 이전 버전으로 자동 롤백돼요)" ;;
           esac
           text=$(printf '%s\n• 커밋: <%s|%s> %s\n• 실행자: %s\n• <%s|실행 기록>' \
             "$head" "$COMMIT_URL" "${IMAGE_TAG:0:7}" "$title" "$ACTOR" "$RUN_URL")

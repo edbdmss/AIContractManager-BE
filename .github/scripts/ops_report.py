@@ -278,7 +278,7 @@ def main() -> None:
 
     message = None
     if new_keys or events or (problems and now - (prev.get("last_alert") or 0) >= REMIND_SECONDS):
-        title = "🚨 *[yuuni.cloud] 장애 감지*" if (new_keys or events) else "⏰ *[yuuni.cloud] 장애 계속됨*"
+        title = "*[yuuni.cloud] 장애 감지*" if (new_keys or events) else "*[yuuni.cloud] 장애 계속됨*"
         if state["since"] and not new_keys and not events:
             title += f" ({fmt_duration(now - state['since'])}째)"
         lines = [f"{title}  {stamp}"]
@@ -289,20 +289,20 @@ def main() -> None:
             context += "\n\n## 서버 상태\n" + redact(raw)[-6000:]
         summary = ai_summary(context)
         if summary:
-            lines += ["", "🤖 *AI 분석*", summary]
+            lines += ["", "*AI 분석*", summary]
         if run_url:
             lines += ["", f"<{run_url}|점검 실행 기록>"]
         message = "\n".join(lines)
         state["last_alert"] = now
     elif not problems and prev_problems:
         duration = fmt_duration(now - prev["since"]) if prev.get("since") else ""
-        lines = [f"✅ *[yuuni.cloud] 정상 복구*  {stamp}" + (f" (장애 {duration})" if duration else "")]
+        lines = [f"*[yuuni.cloud] 정상 복구*  {stamp}" + (f" (장애 {duration})" if duration else "")]
         lines += [f"• ~{m}~" for m in prev_problems.values()]
         message = "\n".join(lines)
         state["last_alert"] = None
     elif env("FORCE_REPORT") == "true":
         status = "정상" if not problems else "장애 진행 중"
-        lines = [f"🩺 *[yuuni.cloud] 상태 점검: {status}*  {stamp}", f"• API {api}, 웹 {web}"]
+        lines = [f"*[yuuni.cloud] 상태 점검: {status}*  {stamp}", f"• API {api}, 웹 {web}"]
         lines += [f"• {m}" for m in problems.values()]
         message = "\n".join(lines)
 
