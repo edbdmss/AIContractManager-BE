@@ -91,3 +91,11 @@
 `app.push.fcm.enabled=true`일 때 Spring 스케줄러가 30초 간격으로 발송 시각이 지난 알림을 조회해 Firebase Cloud Messaging으로 전송합니다. 실패는 최대 5회까지 지수 간격으로 재시도하고, 등록되지 않은 기기 토큰은 비활성화합니다. 활성 토큰이 없는 사용자의 알림은 예약 상태로 남겨두고 다음 주기에 다시 확인합니다.
 
 로컬 실행 시 Firebase 서비스 계정 JSON 파일 경로를 `FCM_CREDENTIALS_FILE`로 지정하거나 Google Application Default Credentials를 설정합니다. `FCM_PROJECT_ID`는 필요한 경우 지정합니다. 서비스 계정 파일은 저장소에 추가하지 않습니다. 설정 기본값은 FCM 비활성화이므로 Firebase 프로젝트와 안드로이드 앱 설정 전에는 실제 푸시가 전송되지 않습니다.
+
+### Android 백그라운드 결제 전송 세션
+
+`POST /api/aicontract/payment-detections/background-session`은 로그인한 사용자의 Bearer 인증이 필요합니다. 본문의 사용자 ID는 사용하지 않고 인증된 사용자에게 별도 토큰 쌍을 발급하며 응답은 `Cache-Control: no-store`입니다. 응답 필드는 기존 `/auth/refresh`와 같습니다.
+
+Android는 앱 화면의 로그인과 별개로 이 세션을 갱신하여 백그라운드 전송과 화면 요청의 refresh-token 교체 충돌을 피합니다. 기존 인증 세션과 동일한 권한·만료 정책이며, API 접근 권한을 결제 전송으로만 제한한 토큰은 아닙니다. 기기에서는 Android Keystore로 암호화해 보관하고 로그아웃·계정 변경·감지 해제 시 `/auth/logout`으로 해제합니다.
+
+이 기능은 로컬 제안 알림을 사용하므로 FCM 활성화가 필요하지 않습니다. 새 Android 앱을 사용하기 전에 백엔드에도 이 API를 배포해야 합니다.
