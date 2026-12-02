@@ -2,9 +2,18 @@
 # CD 워크플로우가 이 파일을 서버의 배포 디렉터리로 복사하고, .env 의 IMAGE_TAG 를 갱신한 뒤 실행합니다.
 # 비밀값은 서버의 같은 디렉터리에 있는 .env 에서 읽습니다 (deploy/.env.prod.example 참고).
 name: aicontract-prod
+
+# 모든 컨테이너 로그 크기 제한 (컨테이너당 최대 10MB x 3개 = 30MB, 넘으면 오래된 것부터 삭제)
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   mysql:
     image: mysql:8.0
+    logging: *default-logging
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: AIContractManager
@@ -38,6 +47,7 @@ services:
 
   ai:
     image: ghcr.io/edbdmss/aicontractmanager-ai:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    logging: *default-logging
     restart: unless-stopped
     mem_limit: 448m
     environment:
@@ -55,6 +65,7 @@ services:
 
   backend:
     image: ghcr.io/edbdmss/aicontractmanager-backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    logging: *default-logging
     restart: unless-stopped
     mem_limit: 640m
     environment:
@@ -98,6 +109,7 @@ services:
   # HTTPS 진입점: api.yuuni.cloud → backend, yuuni.cloud → 웹 프론트 정적 파일
   nginx:
     image: nginx:1.27.3-alpine
+    logging: *default-logging
     restart: unless-stopped
     mem_limit: 64m
     environment:
@@ -121,6 +133,7 @@ services:
   # Let's Encrypt 인증서 최초 발급 + 자동 갱신
   certbot:
     image: certbot/certbot:v3.0.1
+    logging: *default-logging
     restart: unless-stopped
     mem_limit: 128m
     environment:
@@ -141,6 +154,7 @@ services:
   # 복구 테스트: docker compose -f docker-compose.prod.yml exec db-backup /scripts/restore.sh test
   db-backup:
     image: mysql:8.0
+    logging: *default-logging
     restart: unless-stopped
     mem_limit: 128m
     environment:
@@ -158,6 +172,29 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+
+  # 컨테이너 로그 웹 뷰어 (읽기 전용). 외부에 공개하지 않고 서버 내부에서만 열림
+  # 보는 법: 내 PC 에서 ssh -L 9999:127.0.0.1:9999 ubuntu@<서버> 접속 후 http://localhost:9999
+  dozzle:
+    image: amir20/dozzle:v11.4.3
+    logging: *default-logging
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_ENABLE_ACTIONS: "false"
+      DOZZLE_ENABLE_SHELL: "false"
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:${DOZZLE_PORT:-9999}:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   mysql-data:
