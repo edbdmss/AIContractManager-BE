@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
+import java.util.Optional;
 
 @Repository
 public class AiAnalysisRepository {
@@ -50,6 +51,15 @@ public class AiAnalysisRepository {
                 SELECT id, document_id, status, extracted_data, completed_at
                 FROM ai_analyses WHERE id = ?
                 """, this::map, id.toString());
+    }
+
+    public Optional<AiAnalysisResponse> findLatestCompleted(UUID contractId) {
+        return jdbc.query("""
+                SELECT a.id, a.document_id, a.status, a.extracted_data, a.completed_at
+                FROM ai_analyses a JOIN documents d ON d.id = a.document_id
+                WHERE d.contract_id = ? AND d.deleted_at IS NULL AND a.status = 'COMPLETED'
+                ORDER BY a.completed_at DESC, a.id DESC LIMIT 1
+                """, this::map, contractId.toString()).stream().findFirst();
     }
 
     private AiAnalysisResponse map(ResultSet resultSet, int rowNum) throws SQLException {

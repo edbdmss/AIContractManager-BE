@@ -12,7 +12,7 @@ COPY --chown=app:app chatbot ./chatbot
 COPY --chown=app:app data/legal ./data/legal
 COPY --chown=app:app chatbot ./chatbot
 COPY --chown=app:app data/subscription ./data/subscription
-RUN chown app:app /app
+RUN mkdir -p /app/analysis_outputs && chown app:app /app /app/analysis_outputs
 USER app
 EXPOSE 8000
 CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
