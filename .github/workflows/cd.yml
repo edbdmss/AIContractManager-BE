@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: production
-      url: http://yuuni.cloud
+      url: https://yuuni.cloud
     env:
       IMAGE_TAG: ${{ inputs.image_tag || github.event.workflow_run.head_sha || github.sha }}
       DEPLOY_DIR: ${{ vars.DEPLOY_DIR || 'aicontract' }}
@@ -67,7 +67,7 @@ jobs:
           git checkout --detach "$IMAGE_TAG"
 
       # 서드파티 액션은 태그 대신 커밋 SHA 로 고정 (태그 변조 시 SSH 키 유출 방지)
-      - name: Copy compose and nginx files to server
+      - name: Copy compose, nginx and backup files to server
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -75,7 +75,7 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
           fingerprint: ${{ secrets.SSH_FINGERPRINT }}
-          source: deploy/docker-compose.prod.yml,deploy/nginx
+          source: deploy/docker-compose.prod.yml,deploy/nginx,deploy/backup
           target: ${{ env.DEPLOY_DIR }}
           strip_components: 1
 
@@ -100,6 +100,8 @@ jobs:
             COMPOSE="docker compose -f docker-compose.prod.yml"
             # 웹 프론트 배포 폴더 (없으면 Docker 가 root 소유로 만들어 앱 CD 업로드가 막히므로 미리 생성)
             mkdir -p webroot/releases
+            # DB 백업 폴더 (개인정보가 담기므로 소유자만 접근)
+            mkdir -p backups && chmod 700 backups
             set_tag() {
               if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env; else echo "IMAGE_TAG=$1" >> .env; fi
             }
