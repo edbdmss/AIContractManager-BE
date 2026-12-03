@@ -10,6 +10,60 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
+# backend 공통 설정. 무중단(Blue-Green) 배포를 위해 blue/green 두 서비스가 같은 설정을 씀
+# 평소에는 한쪽만 떠 있고, 배포 때 반대쪽을 새 버전으로 띄워 healthy 가 되면 nginx 를 전환한 뒤 이전 쪽을 내림
+x-backend: &backend
+  image: ghcr.io/edbdmss/aicontractmanager-backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+  logging: *default-logging
+  restart: unless-stopped
+  mem_limit: 640m
+  environment:
+    SPRING_PROFILES_ACTIVE: prod
+    DB_URL: ${DB_URL:-jdbc:mysql://mysql:3306/AIContractManager?serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
+    DB_USERNAME: ${DB_USERNAME:-aicontract}
+    DB_PASSWORD: ${DB_PASSWORD:-${MYSQL_PASSWORD}}
+    FLYWAY_ENABLED: "true"
+    AI_BASE_URL: http://ai:8000
+    DOCUMENT_STORAGE_DIR: /app/documents
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
+    KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
+    NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-}
+    NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-}
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://yuuni.cloud}
+    FCM_ENABLED: "false"
+    # nginx 가 넘겨준 X-Forwarded-* 헤더로 원래 요청(https, 도메인)을 인식
+    SERVER_FORWARD_HEADERS_STRATEGY: framework
+    TZ: Asia/Seoul
+    JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m -Duser.timezone=Asia/Seoul
+    SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+    SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+    # 무중단 배포: 종료 신호를 받으면 처리 중인 요청을 마치고 종료
+    SERVER_SHUTDOWN: graceful
+    SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 20s
+  volumes:
+    - documents:/app/documents
+  depends_on:
+    mysql:
+      condition: service_healthy
+    ai:
+      condition: service_healthy
+  stop_grace_period: 30s
+  # 포트 연결이 아니라 /actuator/health 가 200(DB 연결 포함)일 때만 healthy → 준비된 뒤에만 트래픽 전환
+  healthcheck:
+    test:
+      - CMD
+      - bash
+      - -c
+      - >-
+        exec 3<>/dev/tcp/127.0.0.1/8080 &&
+        printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+        head -n 1 <&3 | grep -q ' 200 '
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 60s
+
 services:
   mysql:
     image: mysql:8.0
@@ -63,48 +117,16 @@ services:
       retries: 10
       start_period: 20s
 
-  backend:
-    image: ghcr.io/edbdmss/aicontractmanager-backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
-    logging: *default-logging
-    restart: unless-stopped
-    mem_limit: 640m
-    environment:
-      SPRING_PROFILES_ACTIVE: prod
-      DB_URL: ${DB_URL:-jdbc:mysql://mysql:3306/AIContractManager?serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
-      DB_USERNAME: ${DB_USERNAME:-aicontract}
-      DB_PASSWORD: ${DB_PASSWORD:-${MYSQL_PASSWORD}}
-      FLYWAY_ENABLED: "true"
-      AI_BASE_URL: http://ai:8000
-      DOCUMENT_STORAGE_DIR: /app/documents
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
-      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
-      NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-}
-      NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://yuuni.cloud}
-      FCM_ENABLED: "false"
-      # nginx 가 넘겨준 X-Forwarded-* 헤더로 원래 요청(https, 도메인)을 인식
-      SERVER_FORWARD_HEADERS_STRATEGY: framework
-      TZ: Asia/Seoul
-      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m -Duser.timezone=Asia/Seoul
-      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
-      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
-    # 외부 공개는 nginx(80/443)만. 8080 은 서버 내부에서 점검할 때만 사용
+  # 현재 활성 색은 서버의 nginx-state/active 파일에 기록 (CD 가 관리)
+  backend-blue:
+    <<: *backend
     ports:
-      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
-    volumes:
-      - documents:/app/documents
-    depends_on:
-      mysql:
-        condition: service_healthy
-      ai:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
+      - "127.0.0.1:8080:8080"
+
+  backend-green:
+    <<: *backend
+    ports:
+      - "127.0.0.1:8081:8080"
 
   # HTTPS 진입점: api.yuuni.cloud → backend, yuuni.cloud → 웹 프론트 정적 파일
   nginx:
@@ -126,9 +148,8 @@ services:
       - certbot-www:/var/www/certbot:ro
       # 웹 프론트 빌드 (앱 저장소 CD 가 업로드)
       - ./webroot:/usr/share/nginx/webroot:ro
-    depends_on:
-      backend:
-        condition: service_healthy
+      # 활성 backend(blue/green) 주소. CD 가 바꾸고 nginx reload (끊김 없음)
+      - ./nginx-state:/etc/nginx/aicontract-state:ro
 
   # Let's Encrypt 인증서 최초 발급 + 자동 갱신
   certbot:

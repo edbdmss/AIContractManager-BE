@@ -33,7 +33,7 @@ $COMPOSE exec -T db-backup sh -c '
 ' 2>/dev/null
 
 echo "##LOGS"
-for svc in backend ai nginx mysql db-backup; do
+for svc in backend-blue backend-green ai nginx mysql db-backup watcher; do
   $COMPOSE logs --no-color --no-log-prefix --since "${LOG_MINUTES}m" "$svc" 2>/dev/null \
     | grep -iE 'error|exception|fatal|outofmemory|killed|refused|timed? ?out|실패' \
     | grep -viE 'error_page|log_level' \

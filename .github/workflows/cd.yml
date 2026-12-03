@@ -64,10 +64,11 @@ jobs:
         run: |
           git merge-base --is-ancestor "$IMAGE_TAG" origin/main \
             || { echo "::error::$IMAGE_TAG 는 main 브랜치의 커밋이 아닙니다."; exit 1; }
-          git checkout --detach "$IMAGE_TAG"
+          # 배포 설정(compose, nginx, 스크립트)은 항상 main 최신 기준. 롤백은 앱 이미지만 이전 버전으로 돌림
+          # (이전 커밋의 compose 를 쓰면 Blue-Green 이전 구조로 돌아가 배포가 깨질 수 있음)
 
       # 서드파티 액션은 태그 대신 커밋 SHA 로 고정 (태그 변조 시 SSH 키 유출 방지)
-      - name: Copy compose, nginx, backup and ops files to server
+      - name: Copy deploy files to server
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -75,7 +76,7 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
           fingerprint: ${{ secrets.SSH_FINGERPRINT }}
-          source: deploy/docker-compose.prod.yml,deploy/nginx,deploy/backup,deploy/ops
+          source: deploy/docker-compose.prod.yml,deploy/deploy.sh,deploy/nginx,deploy/backup,deploy/ops
           target: ${{ env.DEPLOY_DIR }}
           strip_components: 1
 
@@ -95,49 +96,10 @@ jobs:
           script: |
             set -euo pipefail
             cd ~ && cd "$DEPLOY_DIR"
-            test -f .env || { echo "::error::.env 가 없습니다. deploy/.env.prod.example 을 참고해 서버에 만들어 주세요."; exit 1; }
-
-            COMPOSE="docker compose -f docker-compose.prod.yml"
-            # 웹 프론트 배포 폴더 (없으면 Docker 가 root 소유로 만들어 앱 CD 업로드가 막히므로 미리 생성)
-            mkdir -p webroot/releases
-            # DB 백업 폴더 (개인정보가 담기므로 소유자만 접근)
-            mkdir -p backups && chmod 700 backups
-            set_tag() {
-              if grep -q '^IMAGE_TAG=' .env; then sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env; else echo "IMAGE_TAG=$1" >> .env; fi
-            }
-            PREV_TAG="$(grep '^IMAGE_TAG=' .env | cut -d= -f2- || true)"
-            # ssh-action 이 IMAGE_TAG 를 셸 환경변수로 넘기는데, compose 는 셸 값을 .env 보다 우선함
-            # → 그대로 두면 롤백 때 .env 를 바꿔도 새 태그로 다시 뜸. 셸 값을 지우고 항상 .env 기준으로 실행
-            NEW_TAG="$IMAGE_TAG"
-            unset IMAGE_TAG
-
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
-
-            # 이미지를 먼저 받고, 성공했을 때만 .env 태그 변경
-            # (pull 이 실패하면 .env 가 받지 못한 버전을 가리켜 재부팅·재시작 때 서비스가 안 뜨는 문제 방지)
-            IMAGE_TAG="$NEW_TAG" $COMPOSE pull backend ai
-            set_tag "$NEW_TAG"
-
-            if ! $COMPOSE up -d --remove-orphans --wait --wait-timeout 300; then
-              echo "::error::배포 실패 ($NEW_TAG). 로그:"
-              $COMPOSE ps
-              $COMPOSE logs --tail 100 backend ai nginx || true
-              if [ -n "$PREV_TAG" ] && [ "$PREV_TAG" != "$NEW_TAG" ]; then
-                echo "이전 버전($PREV_TAG)으로 롤백합니다."
-                set_tag "$PREV_TAG"
-                $COMPOSE up -d --remove-orphans --wait --wait-timeout 300 || true
-              fi
-              exit 1
-            fi
-
-            # nginx 설정 파일이 바뀌었을 수 있으므로 무중단 reload
-            $COMPOSE exec -T nginx sh -c 'sh /etc/nginx/aicontract/select-conf.sh && nginx -t -q && nginx -s reload' \
-              || echo "::warning::nginx reload 실패. nginx 로그를 확인하세요."
-
-            $COMPOSE ps
-            docker image prune -f
-            echo "배포 완료: $NEW_TAG"
+            # 무중단(Blue-Green) 배포: 새 backend 가 healthy 가 된 뒤 nginx 전환, 실패하면 서비스 중인 버전 유지
+            bash deploy.sh "$IMAGE_TAG"
 
       # 배포 결과를 Slack 으로 알림 (SLACK_WEBHOOK_URL 이 없으면 생략)
       - name: Notify Slack
