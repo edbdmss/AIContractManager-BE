@@ -196,6 +196,25 @@ services:
       retries: 3
       start_period: 10s
 
+  # 컨테이너 이벤트 실시간 감시: 종료·OOM 즉시 Slack 알림, unhealthy 자동 재시작(자동 복구)
+  # 배포로 컨테이너가 교체될 때는 알리지 않음. 서버 .env 에 SLACK_WEBHOOK_URL 필요
+  watcher:
+    image: python:3.12.12-alpine3.22
+    logging: *default-logging
+    restart: unless-stopped
+    mem_limit: 48m
+    command: ["python", "-u", "/ops/watcher.py"]
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      COMPOSE_PROJECT: aicontract-prod
+      HEAL_MAX: ${WATCHER_HEAL_MAX:-3}
+      HEAL_WINDOW: ${WATCHER_HEAL_WINDOW:-1800}
+      TZ: Asia/Seoul
+    volumes:
+      - ./ops/watcher.py:/ops/watcher.py:ro
+      # 자동 복구(재시작)를 위해 Docker API 사용
+      - /var/run/docker.sock:/var/run/docker.sock
+
 volumes:
   mysql-data:
   ai-analysis-outputs:
