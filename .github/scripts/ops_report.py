@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-EXPECTED_SERVICES = ["mysql", "ai", "backend", "nginx", "certbot", "db-backup"]
+EXPECTED_SERVICES = ["mysql", "ai", "backend", "nginx", "certbot", "db-backup", "watcher"]
 DISK_LIMIT = 85          # %
 MEM_AVAILABLE_MIN = 100  # MB
 BACKUP_MAX_AGE = 26      # 시간 (매일 3시 백업 + 여유)
