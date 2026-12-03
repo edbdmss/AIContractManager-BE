@@ -29,7 +29,8 @@ from urllib.parse import urlparse
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-EXPECTED_SERVICES = ["mysql", "ai", "backend", "nginx", "certbot", "db-backup", "watcher"]
+EXPECTED_SERVICES = ["mysql", "ai", "nginx", "certbot", "db-backup", "watcher"]
+# backend 는 무중단 배포로 backend-blue / backend-green 중 하나만 떠 있음
 DISK_LIMIT = 85          # %
 MEM_AVAILABLE_MIN = 100  # MB
 BACKUP_MAX_AGE = 26      # 시간 (매일 3시 백업 + 여유)
@@ -110,6 +111,8 @@ def analyze(sections: dict[str, list[str]], prev_restarts: dict[str, int]):
     for svc in EXPECTED_SERVICES:
         if svc not in seen:
             problems[f"svc:{svc}"] = f"`{svc}` 컨테이너가 없음"
+    if not any(svc.startswith("backend") for svc in seen):
+        problems["svc:backend"] = "`backend` 컨테이너가 없음 (blue/green 모두)"
 
     for line in sections.get("DISK", []):
         mount, used = line.split("\t")

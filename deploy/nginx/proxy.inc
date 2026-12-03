@@ -1,6 +1,8 @@
 # backend 컨테이너로 전달하는 공통 프록시 설정
-# 변수로 지정해 Docker DNS 를 매번 조회 → 배포로 backend 컨테이너가 바뀌어도 502 가 나지 않음
-set $backend_upstream http://backend:8080;
+# 변수로 지정해 Docker DNS 를 매번 조회 → 컨테이너가 바뀌어도 다시 조회
+# 무중단 배포: 활성 backend(blue/green)는 CD 가 쓰는 상태 파일이 정함. 파일이 없으면 blue
+set $backend_upstream http://backend-blue:8080;
+include /etc/nginx/aicontract-state/backend*.inc;
 proxy_pass $backend_upstream;
 
 proxy_http_version 1.1;
