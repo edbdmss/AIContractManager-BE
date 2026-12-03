@@ -12,6 +12,7 @@ Ops Monitor 워크플로우가 실행합니다. 표준 라이브러리만 사용
   GEMINI_MODEL       기본 gemini-3.5-flash-lite (AI 서비스와 같은 모델)
   RUN_URL            이 실행의 GitHub Actions 링크
   FORCE_REPORT       "true" 면 문제가 없어도 현재 상태를 보냄 (수동 실행 확인용)
+  INCIDENT           watcher 가 감지한 장애 내용. 있으면 지금 상태가 정상이어도 AI 원인 분석을 보냄
 """
 
 from __future__ import annotations
@@ -267,6 +268,11 @@ def main() -> None:
     else:
         problems["ssh"] = "서버에 SSH 접속 실패 (서버 다운, 네트워크 또는 SSH 문제)"
 
+    # watcher 가 감지한 장애 (자동 재시작으로 이미 복구됐어도 원인 분석은 보냄)
+    incident = " ".join(env("INCIDENT").split())[:200]
+    if incident:
+        events["incident"] = f"watcher 감지: {incident}"
+
     new_keys = set(problems) - set(prev_problems)
     run_url = env("RUN_URL")
     # Actions 러너는 UTC 라서 한국 시간으로 표시
@@ -280,7 +286,12 @@ def main() -> None:
 
     message = None
     if new_keys or events or (problems and now - (prev.get("last_alert") or 0) >= REMIND_SECONDS):
-        title = "*[yuuni.cloud] 장애 감지*" if (new_keys or events) else "*[yuuni.cloud] 장애 계속됨*"
+        if incident and not new_keys:
+            title = "*[yuuni.cloud] AI 장애 분석*"
+        elif new_keys or events:
+            title = "*[yuuni.cloud] 장애 감지*"
+        else:
+            title = "*[yuuni.cloud] 장애 계속됨*"
         if state["since"] and not new_keys and not events:
             title += f" ({fmt_duration(now - state['since'])}째)"
         lines = [f"{title}  {stamp}"]

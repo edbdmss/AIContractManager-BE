@@ -197,7 +197,7 @@ services:
       start_period: 10s
 
   # 컨테이너 이벤트 실시간 감시: 종료·OOM 즉시 Slack 알림, unhealthy 자동 재시작(자동 복구)
-  # 배포로 컨테이너가 교체될 때는 알리지 않음. 서버 .env 에 SLACK_WEBHOOK_URL 필요
+  # 배포로 컨테이너가 교체될 때는 알리지 않음. 서버 .env 에 SLACK_WEBHOOK_URL, OPS_DISPATCH_TOKEN 필요
   watcher:
     image: python:3.12.12-alpine3.22
     logging: *default-logging
@@ -209,6 +209,9 @@ services:
       COMPOSE_PROJECT: aicontract-prod
       HEAL_MAX: ${WATCHER_HEAL_MAX:-3}
       HEAL_WINDOW: ${WATCHER_HEAL_WINDOW:-1800}
+      # 장애 즉시 + 10분마다 GitHub Ops Monitor(AI 원인 분석) 실행. 비어 있으면 실행 안 함
+      OPS_DISPATCH_TOKEN: ${OPS_DISPATCH_TOKEN:-}
+      OPS_INTERVAL: ${OPS_INTERVAL:-600}
       TZ: Asia/Seoul
     volumes:
       - ./ops/watcher.py:/ops/watcher.py:ro

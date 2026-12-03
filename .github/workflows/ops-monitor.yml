@@ -1,7 +1,7 @@
 name: Ops Monitor
 on:
   # 10분마다 운영 서버 점검 (매시 7, 17, 27 … 분)
-  # GitHub 은 정각(0, 10, 20 …분)에 몰리는 예약을 지연하거나 빠뜨릴 수 있어서 7분 어긋나게 실행
+  # GitHub 예약 실행이 빠지는 경우가 있어, 서버의 watcher 가 장애 즉시 + 10분마다 workflow_dispatch 로도 실행함
   schedule:
     - cron: "7-59/10 * * * *"
   workflow_dispatch:
@@ -10,6 +10,11 @@ on:
         description: "문제가 없어도 현재 상태를 Slack 으로 보내기"
         type: boolean
         default: true
+      incident:
+        description: "watcher 가 감지한 장애 내용 (있으면 AI 로 바로 분석)"
+        type: string
+        default: ""
+        required: false
 
 permissions:
   contents: read
@@ -101,6 +106,7 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FORCE_REPORT: ${{ inputs.force_report || false }}
+          INCIDENT: ${{ inputs.incident }}
         run: python3 .github/scripts/ops_report.py
 
       - name: Save state

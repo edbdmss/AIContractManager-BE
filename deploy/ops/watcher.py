@@ -4,6 +4,8 @@ Docker 이벤트를 실시간으로 받아서
   - 컨테이너가 죽으면(비정상 종료, OOM, 수동 중지) 즉시 Slack 알림
   - 헬스체크가 unhealthy 가 되면 자동 재시작(자동 복구) 후 Slack 알림
   - 다시 정상이 되면 복구 알림
+  - 장애가 나면 GitHub 의 Ops Monitor(AI 원인 분석)를 즉시 실행, 평소에는 OPS_INTERVAL 마다 실행
+    (GitHub 예약 실행이 동작하지 않아 watcher 가 대신 실행)
 배포 때처럼 컨테이너가 교체(삭제 후 재생성)되는 경우는 알리지 않습니다.
 
 환경 변수
@@ -12,6 +14,10 @@ Docker 이벤트를 실시간으로 받아서
   HEAL_MAX            컨테이너별 자동 재시작 최대 횟수 (HEAL_WINDOW 초 안에서, 기본 3)
   HEAL_WINDOW         자동 재시작 횟수를 세는 구간 (기본 1800초)
   DECIDE_DELAY        종료 후 판정까지 기다리는 시간 (기본 8초, 재생성·자동 재시작 여부 확인용)
+  OPS_DISPATCH_TOKEN  Ops Monitor 실행용 GitHub 토큰 (이 저장소 Actions 쓰기 권한만). 비어 있으면 실행 안 함
+  OPS_REPO            기본 edbdmss/AIContractManager-BE
+  OPS_INTERVAL        정기 점검 간격 (기본 600초, 0 이면 정기 실행 안 함)
+  OPS_COOLDOWN        장애로 실행하는 최소 간격 (기본 120초, 연달아 생긴 장애는 한 번만 분석)
 표준 라이브러리만 사용합니다.
 """
 
@@ -23,6 +29,7 @@ import os
 import socket
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -35,6 +42,13 @@ HEAL_WINDOW = int(os.environ.get("HEAL_WINDOW", "1800"))
 DECIDE_DELAY = float(os.environ.get("DECIDE_DELAY", "8"))
 KST = timezone(timedelta(hours=9))
 SELF = {"watcher"}
+OPS_TOKEN = os.environ.get("OPS_DISPATCH_TOKEN", "").strip()
+OPS_REPO = os.environ.get("OPS_REPO", "edbdmss/AIContractManager-BE")
+OPS_WORKFLOW = os.environ.get("OPS_WORKFLOW", "ops-monitor.yml")
+OPS_INTERVAL = int(os.environ.get("OPS_INTERVAL", "600"))
+OPS_COOLDOWN = int(os.environ.get("OPS_COOLDOWN", "120"))
+GITHUB_API = os.environ.get("GITHUB_API", "https://api.github.com")
+ops_last_incident = 0.0
 
 # 컨테이너 id → 최근 kill 신호 시각 (사람이나 compose 가 멈춘 것인지 구분)
 kills: dict[str, float] = {}
@@ -89,6 +103,45 @@ def slack(text: str) -> None:
         log(f"Slack 전송 실패: {type(e).__name__}")
 
 
+def trigger_ops(incident: str = "") -> None:
+    """GitHub Actions 의 Ops Monitor 실행. incident 가 있으면 그 장애를 AI 로 분석."""
+    global ops_last_incident
+    if not OPS_TOKEN:
+        return
+    if incident:
+        with lock:
+            if time.time() - ops_last_incident < OPS_COOLDOWN:
+                log(f"Ops Monitor 실행 생략 (최근에 이미 실행): {incident}")
+                return
+            ops_last_incident = time.time()
+    body = {"ref": "main", "inputs": {"force_report": "false", "incident": incident[:200]}}
+    req = urllib.request.Request(
+        f"{GITHUB_API}/repos/{OPS_REPO}/actions/workflows/{OPS_WORKFLOW}/dispatches",
+        data=json.dumps(body).encode(), method="POST",
+        headers={
+            "Authorization": f"Bearer {OPS_TOKEN}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+            "User-Agent": "aicontract-watcher",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as res:
+            log(f"Ops Monitor 실행 요청: HTTP {res.status}" + (f" ({incident})" if incident else " (정기 점검)"))
+    except urllib.error.HTTPError as e:
+        log(f"Ops Monitor 실행 실패: HTTP {e.code} (토큰 권한·만료 확인)")
+    except Exception as e:
+        log(f"Ops Monitor 실행 실패: {type(e).__name__}")
+
+
+def periodic_ops() -> None:
+    """GitHub 예약 실행 대신 정기 점검 (디스크·백업·계속되는 장애 재알림 등)."""
+    while True:
+        time.sleep(OPS_INTERVAL)
+        trigger_ops()
+
+
 def stamp() -> str:
     return datetime.now(KST).strftime("%m/%d %H:%M:%S")
 
@@ -134,6 +187,7 @@ def decide_die(cid: str, svc: str, exit_code: str, oom: bool) -> None:
         slack(f"*[yuuni.cloud] 장애: 컨테이너 종료*  {stamp()}\n"
               f"• `{svc}` {reason}, 아직 다시 실행되지 않음\n"
               f"• 로그 확인: `docker compose -f docker-compose.prod.yml logs --tail 100 {svc}`")
+    trigger_ops(f"{svc} {reason}" + (" 후 자동 재시작됨" if running else ""))
 
 
 # ---------------------------------------------------------------- 자동 복구
@@ -154,6 +208,7 @@ def heal(cid: str, svc: str) -> None:
               f"• `{svc}` 컨테이너가 {HEAL_WINDOW // 60}분 안에 {HEAL_MAX}번 재시작해도 계속 unhealthy예요. "
               f"반복 재시작을 멈췄으니 직접 확인해 주세요\n"
               f"• 로그 확인: `docker compose -f docker-compose.prod.yml logs --tail 100 {svc}`")
+        trigger_ops(f"{svc} 자동 복구를 {HEAL_MAX}번 해도 계속 unhealthy")
         return
     with lock:
         healed_at[cid] = time.time()
@@ -162,6 +217,7 @@ def heal(cid: str, svc: str) -> None:
     slack(f"*[yuuni.cloud] 자동 복구 시도*  {stamp()}\n"
           f"• `{svc}` 헬스체크 실패(unhealthy) → 자동 재시작 "
           f"{'완료' if ok else f'실패 (HTTP {status})'} ({len(recent)}/{HEAL_MAX}회)")
+    trigger_ops(f"{svc} 헬스체크 실패(unhealthy)로 자동 재시작함")
 
 
 # ---------------------------------------------------------------- 이벤트 처리
@@ -229,6 +285,11 @@ def stream() -> None:
 def main() -> None:
     if not WEBHOOK:
         log("SLACK_WEBHOOK_URL 이 없어 알림 없이 로그만 남깁니다.")
+    if not OPS_TOKEN:
+        log("OPS_DISPATCH_TOKEN 이 없어 Ops Monitor(AI 분석)를 실행하지 않습니다.")
+    elif OPS_INTERVAL > 0:
+        log(f"Ops Monitor 정기 점검: {OPS_INTERVAL}초마다")
+        threading.Thread(target=periodic_ops, daemon=True).start()
     while True:
         try:
             stream()
