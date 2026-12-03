@@ -1,8 +1,9 @@
 name: Ops Monitor
 on:
-  # 10분마다 운영 서버 점검 (GitHub 스케줄은 몇 분 늦게 실행될 수 있음)
+  # 10분마다 운영 서버 점검 (매시 7, 17, 27 … 분)
+  # GitHub 은 정각(0, 10, 20 …분)에 몰리는 예약을 지연하거나 빠뜨릴 수 있어서 7분 어긋나게 실행
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "7-59/10 * * * *"
   workflow_dispatch:
     inputs:
       force_report:
