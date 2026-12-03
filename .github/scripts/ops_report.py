@@ -25,7 +25,7 @@ import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 EXPECTED_SERVICES = ["mysql", "ai", "backend", "nginx", "certbot", "db-backup"]
@@ -35,6 +35,7 @@ BACKUP_MAX_AGE = 26      # 시간 (매일 3시 백업 + 여유)
 CERT_MIN_DAYS = 14
 LOG_SPIKE = 20           # 서비스별 15분 오류 로그 줄 수
 REMIND_SECONDS = 3 * 3600
+KST = timezone(timedelta(hours=9))
 
 
 def env(name: str, default: str = "") -> str:
@@ -268,7 +269,8 @@ def main() -> None:
 
     new_keys = set(problems) - set(prev_problems)
     run_url = env("RUN_URL")
-    stamp = datetime.now(timezone.utc).astimezone().strftime("%m/%d %H:%M")
+    # Actions 러너는 UTC 라서 한국 시간으로 표시
+    stamp = datetime.now(KST).strftime("%m/%d %H:%M")
     state = {
         "problems": problems,
         "since": prev.get("since") if prev_problems and problems else (now if problems else None),
